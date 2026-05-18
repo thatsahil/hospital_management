@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Patient Dashboard – MediSphere AI</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root {
+  --primary: #7c3aed; --primary-dark: #5b21b6; --secondary: #1a6fff;
+  --bg: #f5f3ff; --card-bg: rgba(255, 255, 255, 0.9);
+  --text: #1e2d4e; --muted: #64748b; --sidebar-width: 260px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+.sidebar { width: var(--sidebar-width); background: #fff; box-shadow: 2px 0 20px rgba(0,0,0,0.05); display: flex; flex-direction: column; z-index: 10; }
+.sidebar-header { padding: 24px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #f1f5f9; }
+.sidebar-header i { font-size: 1.5rem; color: var(--primary); }
+.sidebar-header h4 { margin: 0; font-weight: 800; font-size: 1.2rem; background: linear-gradient(135deg, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.sidebar-nav { padding: 20px 12px; flex: 1; overflow-y: auto; }
+.nav-item { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 12px; color: var(--muted); cursor: pointer; transition: 0.3s; font-weight: 500; margin-bottom: 8px; }
+.nav-item:hover, .nav-item.active { background: rgba(124, 58, 237, 0.1); color: var(--primary); }
+.nav-item.active { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3); }
+.nav-item i { font-size: 1.1rem; width: 24px; text-align: center; }
+.sidebar-footer { padding: 20px; border-top: 1px solid #f1f5f9; }
+.main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.topbar { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(12px); padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.05); }
+.topbar h2 { margin: 0; font-size: 1.4rem; font-weight: 700; }
+.user-profile { display: flex; align-items: center; gap: 12px; }
+.user-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--secondary)); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; }
+.content-area { padding: 32px; overflow-y: auto; flex: 1; }
+.glass-card { background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.4); border-radius: 20px; box-shadow: 0 8px 30px rgba(0,0,0,0.04); padding: 24px; margin-bottom: 24px; }
+.btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border: none; border-radius: 10px; padding: 10px 20px; font-weight: 600; color: #fff;}
+.btn-primary:hover { box-shadow: 0 4px 15px rgba(124,58,237,0.3); color: #fff;}
+.section-pane { display: none; }
+.section-pane.active { display: block; animation: fadeIn 0.4s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.timeline { border-left: 2px solid #e2e8f0; padding-left: 20px; margin-left: 10px; position: relative; }
+.timeline-item { position: relative; margin-bottom: 20px; }
+.timeline-item::before { content:''; position: absolute; left: -27px; top: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); border: 2px solid #fff; box-shadow: 0 0 0 2px var(--primary); }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-header">
+    <i class="fas fa-heartbeat"></i>
+    <h4>MediSphere</h4>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-item active" onclick="switchTab('dashboard')"><i class="fas fa-home"></i> Home</div>
+    <div class="nav-item" onclick="switchTab('appointments')"><i class="fas fa-calendar-check"></i> Appointments</div>
+    <div class="nav-item" onclick="switchTab('prescriptions')"><i class="fas fa-file-medical"></i> Prescriptions</div>
+    <div class="nav-item" onclick="switchTab('vault')"><i class="fas fa-folder-open"></i> Medical Vault</div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="nav-item text-danger" onclick="logout()" style="margin:0;"><i class="fas fa-sign-out-alt"></i> Logout</div>
+  </div>
+</div>
+
+<div class="main-content">
+  <div class="topbar">
+    <h2 id="pageTitle">Patient Dashboard</h2>
+    <div class="user-profile">
+      <div class="text-end">
+        <div style="font-weight:700; font-size:0.95rem;">Patient Portal</div>
+        <div style="font-size:0.8rem; color:var(--muted);" id="patName">Loading...</div>
+      </div>
+      <div class="user-avatar" id="avatarInitials">P</div>
+    </div>
+  </div>
+
+  <div class="content-area">
+    
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="section-pane active">
+      <div class="glass-card mb-4 bg-primary text-white" style="background: linear-gradient(135deg, var(--primary), var(--secondary)) !important; border:none;">
+        <h3 class="fw-bold mb-1">Hello, <span id="welcomeName"></span>!</h3>
+        <p class="mb-0 opacity-75">Welcome to your personal medical dashboard. Manage your health efficiently.</p>
+      </div>
+      
+      <div class="row g-4">
+        <div class="col-md-8">
+          <div class="glass-card">
+            <h5 class="fw-bold mb-3">Appointment Timeline</h5>
+            <div class="timeline" id="apptsTimeline">
+              <!-- JS rendered -->
+            </div>
+            <button class="btn btn-outline-primary mt-3" onclick="switchTab('appointments')">Request New Appointment</button>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="glass-card">
+            <h5 class="fw-bold mb-3">My Medical Profile</h5>
+            <ul class="list-unstyled mb-0" id="profileList">
+              <!-- JS rendered -->
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- APPOINTMENTS -->
+    <div id="appointments" class="section-pane">
+      <div class="row">
+        <div class="col-md-4">
+          <div class="glass-card">
+            <h5 class="fw-bold mb-3">Request Appointment</h5>
+            <form id="formReqAppt">
+              <div class="mb-3">
+                <label>Department</label>
+                <select id="reqDept" class="form-select" required>
+                  <option value="General">General Physician</option>
+                  <option value="Cardiology">Cardiology</option>
+                  <option value="Neurology">Neurology</option>
+                  <option value="Orthopedic">Orthopedic</option>
+                  <option value="Dentistry">Dentistry</option>
+                </select>
+              </div>
+              <div class="mb-3">
+                <label>Preferred Date</label>
+                <input type="date" id="reqDate" class="form-control" required>
+              </div>
+              <div class="mb-3">
+                <label>Symptoms</label>
+                <textarea id="reqSymp" class="form-control" rows="3" required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Submit Request</button>
+            </form>
+          </div>
+        </div>
+        <div class="col-md-8">
+          <div class="glass-card">
+            <h5 class="fw-bold mb-3">My Requests & Appointments</h5>
+            <div class="table-responsive">
+              <table class="table" id="myReqsTable">
+                <thead><tr><th>Department</th><th>Date</th><th>Symptoms</th><th>Status</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRESCRIPTIONS -->
+    <div id="prescriptions" class="section-pane">
+      <div class="glass-card">
+        <h5 class="fw-bold mb-4">Prescription History</h5>
+        <div id="rxList" class="row g-3">
+          <!-- JS Rendered -->
+        </div>
+      </div>
+    </div>
+
+    <!-- MEDICAL VAULT -->
+    <div id="vault" class="section-pane">
+      <div class="glass-card mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h5 class="fw-bold mb-1">Medical Reports Vault</h5>
+            <p class="text-muted mb-0 small">Securely store your X-Rays, Blood Reports, and Scans.</p>
+          </div>
+          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal"><i class="fas fa-cloud-upload-alt me-2"></i>Upload File</button>
+        </div>
+      </div>
+      <div class="row g-3" id="vaultList">
+        <!-- JS Rendered -->
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 rounded-4 shadow-lg">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">Upload Medical Report</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formUpload">
+          <div class="mb-3">
+            <label>Report Title</label>
+            <input type="text" id="upTitle" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label>Report Type</label>
+            <select id="upType" class="form-select">
+              <option value="Blood Report">Blood Report</option>
+              <option value="X-Ray">X-Ray</option>
+              <option value="MRI">MRI</option>
+              <option value="Prescription Scan">Prescription Scan</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="mb-4">
+            <label>Select File</label>
+            <input type="file" id="upFile" class="form-control" required>
+          </div>
+          <button type="submit" class="btn btn-primary w-100" id="btnUpload">Upload File</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const API = 'http://127.0.0.1:8000';
+let token = localStorage.getItem('token');
+if(!token || localStorage.getItem('role')!=='patient') { window.location.href='login.html'; }
+const patName = localStorage.getItem('name') || 'Patient';
+document.getElementById('patName').textContent = patName;
+document.getElementById('welcomeName').textContent = patName;
+
+function logout() { localStorage.clear(); window.location.href='login.html'; }
+
+const titles = { dashboard: "Dashboard", appointments: "Appointments", prescriptions: "Prescriptions", vault: "Medical Vault" };
+function switchTab(tabId) {
+  document.querySelectorAll('.section-pane').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  event.currentTarget.classList.add('active');
+  document.getElementById('pageTitle').textContent = titles[tabId];
+  if(tabId==='dashboard') loadDash();
+  if(tabId==='appointments') loadReqs();
+  if(tabId==='prescriptions') loadRx();
+  if(tabId==='vault') loadVault();
+}
+
+async function apiCall(endpoint, method='GET', body=null) {
+  const options = { method, headers: {'Authorization': `Bearer ${token}`} };
+  if(body) { options.headers['Content-Type']='application/json'; options.body = JSON.stringify(body); }
+  const res = await fetch(API+endpoint, options);
+  if(res.status===401||res.status===403) { logout(); return null; }
+  return await res.json();
+}
+
+async function loadDash() {
+  const p = await apiCall('/api/patients/me');
+  if(p) {
+    document.getElementById('profileList').innerHTML = `
+      <li class="mb-2"><span class="text-muted d-block small">Email</span><span class="fw-bold">${p.email||'-'}</span></li>
+      <li class="mb-2"><span class="text-muted d-block small">Blood Group</span><span class="fw-bold">${p.blood_group||'-'}</span></li>
+      <li class="mb-2"><span class="text-muted d-block small">Contact</span><span class="fw-bold">${p.contact||'-'}</span></li>
+      <li class="mb-2"><span class="text-muted d-block small">Emergency</span><span class="fw-bold">${p.emergency_contact||'-'}</span></li>
+    `;
+  }
+  const appts = await apiCall('/api/appointments/my');
+  const tl = document.getElementById('apptsTimeline');
+  tl.innerHTML = '';
+  if(!appts || appts.length===0) tl.innerHTML = '<p class="text-muted small">No upcoming appointments.</p>';
+  else {
+    appts.slice(0,3).forEach(a => {
+      tl.innerHTML += `
+        <div class="timeline-item">
+          <div class="fw-bold">${a.date} - ${a.time}</div>
+          <div class="small text-muted">Dr. ${a.doctor_name} (${a.department})</div>
+          <div class="badge bg-light text-dark mt-1 border">${a.status}</div>
+        </div>
+      `;
+    });
+  }
+}
+
+document.getElementById('formReqAppt').addEventListener('submit', async e=>{
+  e.preventDefault();
+  await apiCall('/api/appointment-requests', 'POST', {
+    department: document.getElementById('reqDept').value,
+    preferred_date: document.getElementById('reqDate').value,
+    symptoms: document.getElementById('reqSymp').value
+  });
+  e.target.reset();
+  loadReqs();
+});
+
+async function loadReqs() {
+  const reqs = await apiCall('/api/appointment-requests/my');
+  const appts = await apiCall('/api/appointments/my');
+  
+  const tbody = document.querySelector('#myReqsTable tbody');
+  tbody.innerHTML = '';
+  (reqs||[]).forEach(r => {
+    let color = r.status==='pending'?'text-warning':r.status==='approved'?'text-success':'text-danger';
+    let dateInfo = r.preferred_date;
+    if (r.status === 'approved') {
+      let appt = (appts||[]).find(a => a.request_id === r.id);
+      if (appt) {
+        dateInfo = `<span class="fw-bold text-primary">${appt.date} <br> ${appt.time}</span><br><small class="text-muted">Dr. ${appt.doctor_name}</small>`;
+      }
+    }
+    tbody.innerHTML += `<tr>
+      <td>${r.department}</td>
+      <td>${dateInfo}</td>
+      <td>${r.symptoms}</td>
+      <td class="${color} fw-bold text-capitalize">${r.status}</td>
+    </tr>`;
+  });
+}
+
+async function loadRx() {
+  const rx = await apiCall('/api/prescriptions');
+  const container = document.getElementById('rxList');
+  container.innerHTML = '';
+  (rx||[]).forEach(r => {
+    let medsHtml = r.medicines.map(m=>`<div class="small bg-light p-1 rounded mb-1 border">${m.name} - ${m.dosage} (${m.duration} days)</div>`).join('');
+    container.innerHTML += `
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-primary">${r.prescription_id}</span>
+              <small class="text-muted">${new Date(r.created_at).toLocaleDateString()}</small>
+            </div>
+            <h6 class="fw-bold mb-1">Dr. ${r.doctor_name}</h6>
+            <p class="text-muted small mb-3">Diag: ${r.diagnosis}</p>
+            <div class="mb-0">${medsHtml}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+}
+
+document.getElementById('formUpload').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const formData = new FormData();
+  formData.append('title', document.getElementById('upTitle').value);
+  formData.append('report_type', document.getElementById('upType').value);
+  formData.append('file', document.getElementById('upFile').files[0]);
+  
+  const btn = document.getElementById('btnUpload');
+  btn.innerHTML = 'Uploading...'; btn.disabled = true;
+  
+  const res = await fetch(API+'/api/reports/upload', {
+    method: 'POST', headers: {'Authorization': `Bearer ${token}`}, body: formData
+  });
+  
+  if(res.ok) {
+    bootstrap.Modal.getInstance(document.getElementById('uploadModal')).hide();
+    e.target.reset(); loadVault();
+  } else {
+    alert('Upload failed');
+  }
+  btn.innerHTML = 'Upload File'; btn.disabled = false;
+});
+
+async function loadVault() {
+  const reps = await apiCall('/api/reports');
+  const container = document.getElementById('vaultList');
+  container.innerHTML = '';
+  (reps||[]).forEach(r => {
+    container.innerHTML += `
+      <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 text-center p-4">
+          <i class="fas fa-file-medical-alt mb-3" style="font-size:3rem; color:var(--secondary)"></i>
+          <h6 class="fw-bold text-truncate">${r.title}</h6>
+          <p class="text-muted small mb-3">${r.report_type}</p>
+          <div class="d-flex gap-2 justify-content-center">
+            <a href="${API}/api/reports/download/${r.id}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fas fa-download"></i></a>
+            <button class="btn btn-sm btn-outline-danger" onclick="delReport('${r.id}')"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+}
+
+async function delReport(id) {
+  if(confirm('Delete this report?')) {
+    await apiCall(`/api/reports/${id}`, 'DELETE');
+    loadVault();
+  }
+}
+
+loadDash();
+</script>
+</body>
+</html>

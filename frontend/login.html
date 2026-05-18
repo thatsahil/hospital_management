@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login – MediSphere AI</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--primary:#1a6fff;--secondary:#00c8aa;--accent:#7c3aed}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Outfit',sans-serif;min-height:100vh;background:linear-gradient(135deg,#0a1628 0%,#1a3a6e 100%);display:flex;align-items:center;justify-content:center;padding:20px;position:relative;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.2}
+.orb1{width:400px;height:400px;background:var(--primary);top:-100px;right:-50px}
+.orb2{width:300px;height:300px;background:var(--secondary);bottom:-80px;left:-60px}
+.login-wrap{width:100%;max-width:960px;display:grid;grid-template-columns:1fr 1fr;border-radius:28px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.4);position:relative;z-index:1}
+.login-left{background:linear-gradient(160deg,#1a3a6e,#0d1f4e);padding:56px 44px;display:flex;flex-direction:column;justify-content:center;color:#fff}
+.brand{font-size:1.5rem;font-weight:800;margin-bottom:48px;background:linear-gradient(135deg,var(--primary),var(--secondary));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.login-left h2{font-size:2rem;font-weight:700;color:#fff;margin-bottom:12px}
+.login-left p{color:rgba(255,255,255,.6);font-size:.95rem;line-height:1.7;margin-bottom:36px}
+.role-pills{display:flex;flex-direction:column;gap:12px}
+.role-pill{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);cursor:pointer;transition:.3s;color:#fff}
+.role-pill:hover,.role-pill.active{background:rgba(26,111,255,.2);border-color:rgba(26,111,255,.5)}
+.role-pill-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.role-pill-text{font-weight:600;font-size:.92rem}
+.role-pill-sub{font-size:.78rem;opacity:.6;margin-top:2px}
+.login-right{background:rgba(255,255,255,.97);padding:56px 44px;display:flex;flex-direction:column;justify-content:center}
+.login-right h3{font-size:1.8rem;font-weight:800;color:#1e2d4e;margin-bottom:6px}
+.login-right p{color:#64748b;margin-bottom:32px;font-size:.95rem}
+.form-label{font-weight:600;font-size:.88rem;color:#374151;margin-bottom:6px}
+.form-control{border:1.5px solid #e5e7eb;border-radius:12px;padding:13px 16px;font-family:'Outfit',sans-serif;font-size:.95rem;transition:.3s;background:#f9fafb}
+.form-control:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(26,111,255,.12);background:#fff;outline:none}
+.input-group-text{background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:12px 0 0 12px;color:#64748b}
+.input-group .form-control{border-radius:0 12px 12px 0;border-left:none}
+.btn-submit{background:linear-gradient(135deg,var(--primary),#1251d3);color:#fff;border:none;border-radius:12px;padding:14px;font-weight:700;font-size:1rem;width:100%;transition:.3s;margin-top:8px}
+.btn-submit:hover{transform:translateY(-2px);box-shadow:0 10px 25px rgba(26,111,255,.35);color:#fff}
+.role-select{display:flex;gap:8px;margin-bottom:24px}
+.role-btn{flex:1;padding:10px;border:1.5px solid #e5e7eb;border-radius:10px;background:#f9fafb;font-family:'Outfit',sans-serif;font-weight:600;font-size:.82rem;color:#64748b;cursor:pointer;transition:.3s;text-align:center}
+.role-btn.active{border-color:var(--primary);background:rgba(26,111,255,.07);color:var(--primary)}
+.alert-box{border-radius:10px;padding:12px 16px;font-size:.88rem;margin-bottom:16px;display:none}
+.alert-err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.alert-ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+.back-link{position:absolute;top:20px;left:20px;color:rgba(255,255,255,.7);text-decoration:none;font-weight:600;font-size:.9rem;z-index:99}
+.back-link:hover{color:#fff}
+@media(max-width:768px){.login-wrap{grid-template-columns:1fr}.login-left{display:none}}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<a href="index.html" class="back-link"><i class="fas fa-arrow-left me-2"></i>Back to Home</a>
+
+<div class="login-wrap">
+  <!-- Left Panel -->
+  <div class="login-left">
+    <div class="brand"><i class="fas fa-hospital-user me-2"></i>MediSphere AI</div>
+    <h2>Welcome Back!</h2>
+    <p>Access your personalized dashboard. Select your role to get started.</p>
+    <div class="role-pills">
+      <div class="role-pill active" onclick="selectRolePanel('admin',this)">
+        <div class="role-pill-icon" style="background:rgba(26,111,255,.2)"><i class="fas fa-user-shield" style="color:#7eb3ff"></i></div>
+        <div><div class="role-pill-text">Administrator</div><div class="role-pill-sub">Hospital control panel</div></div>
+      </div>
+      <div class="role-pill" onclick="selectRolePanel('doctor',this)">
+        <div class="role-pill-icon" style="background:rgba(0,200,170,.15)"><i class="fas fa-user-md" style="color:#00c8aa"></i></div>
+        <div><div class="role-pill-text">Doctor</div><div class="role-pill-sub">Consultations & prescriptions</div></div>
+      </div>
+      <div class="role-pill" onclick="selectRolePanel('patient',this)">
+        <div class="role-pill-icon" style="background:rgba(124,58,237,.15)"><i class="fas fa-user-injured" style="color:#a78bfa"></i></div>
+        <div><div class="role-pill-text">Patient</div><div class="role-pill-sub">Medical records & appointments</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Form -->
+  <div class="login-right">
+    <h3 id="loginTitle">Admin Login</h3>
+    <p id="loginSub">Sign in with your administrator credentials</p>
+    <div id="alertBox" class="alert-box alert-err"></div>
+
+    <div class="role-select">
+      <button class="role-btn active" id="rb-admin" onclick="selectRole('admin')"><i class="fas fa-user-shield me-1"></i>Admin</button>
+      <button class="role-btn" id="rb-doctor" onclick="selectRole('doctor')"><i class="fas fa-user-md me-1"></i>Doctor</button>
+      <button class="role-btn" id="rb-patient" onclick="selectRole('patient')"><i class="fas fa-user-injured me-1"></i>Patient</button>
+    </div>
+
+    <form id="loginForm" novalidate>
+      <div class="mb-3">
+        <label class="form-label">Email Address</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+          <input type="email" class="form-control" id="email" placeholder="Enter your email" required>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label">Password</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="fas fa-lock"></i></span>
+          <input type="password" class="form-control" id="password" placeholder="Enter your password" required>
+          <button class="btn btn-outline-secondary" type="button" id="togglePwd" style="border-radius:0 12px 12px 0;border:1.5px solid #e5e7eb;border-left:none">
+            <i class="fas fa-eye"></i>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="btn-submit" id="submitBtn">
+        <i class="fas fa-sign-in-alt me-2"></i>Sign In
+      </button>
+    </form>
+
+    <form id="resetForm" style="display:none;" novalidate>
+      <div class="alert alert-warning" style="font-size: 0.9rem;">
+        <i class="fas fa-exclamation-triangle me-2"></i>You are using a temporary password. Please set a new password to continue.
+      </div>
+      <div class="mb-4">
+        <label class="form-label">New Password</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="fas fa-key"></i></span>
+          <input type="password" class="form-control" id="newPassword" placeholder="Enter a new password" required>
+        </div>
+      </div>
+      <button type="submit" class="btn-submit" id="resetBtn">
+        <i class="fas fa-save me-2"></i>Set Password & Login
+      </button>
+    </form>
+
+    <p class="text-center mt-4" style="color:#64748b;font-size:.9rem" id="registerLink">
+      New patient? <a href="register.html" style="color:var(--primary);font-weight:700">Create Account</a>
+    </p>
+    <p class="text-center" style="color:#94a3b8;font-size:.8rem;margin-top:8px">
+      <i class="fas fa-info-circle me-1"></i>Admin: admin@medisphere.com / admin123
+    </p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const API = 'http://127.0.0.1:8000';
+let selectedRole = 'admin';
+const titles = {admin:'Admin Login',doctor:'Doctor Login',patient:'Patient Login'};
+const subs = {admin:'Sign in with your administrator credentials',doctor:'Sign in with your doctor credentials',patient:'Sign in to your patient portal'};
+
+function selectRole(role){
+  selectedRole = role;
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('rb-'+role).classList.add('active');
+  document.getElementById('loginTitle').textContent = titles[role];
+  document.getElementById('loginSub').textContent = subs[role];
+}
+
+function selectRolePanel(role, el){
+  document.querySelectorAll('.role-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  selectRole(role);
+}
+
+document.getElementById('togglePwd').addEventListener('click',()=>{
+  const inp = document.getElementById('password');
+  const icon = document.querySelector('#togglePwd i');
+  inp.type = inp.type==='password'?'text':'password';
+  icon.className = inp.type==='password'?'fas fa-eye':'fas fa-eye-slash';
+});
+
+document.getElementById('loginForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const btn = document.getElementById('submitBtn');
+  const alertBox = document.getElementById('alertBox');
+  alertBox.style.display='none';
+  btn.innerHTML='<i class="fas fa-spinner fa-spin me-2"></i>Signing in...';
+  btn.disabled=true;
+  try{
+    const res = await fetch(`${API}/api/auth/login`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({email,password,role:selectedRole})
+    });
+    const data = await res.json();
+    if(res.ok){
+      if(data.requires_password_reset) {
+        localStorage.setItem('tempToken', data.token);
+        document.getElementById('loginForm').style.display = 'none';
+        document.getElementById('registerLink').style.display = 'none';
+        document.querySelector('.role-select').style.display = 'none';
+        document.getElementById('loginTitle').textContent = 'Reset Password';
+        document.getElementById('loginSub').textContent = `For ${data.email}`;
+        document.getElementById('resetForm').style.display = 'block';
+      } else {
+        localStorage.setItem('token',data.token);
+        localStorage.setItem('role',data.role);
+        localStorage.setItem('userId',data.userId);
+        localStorage.setItem('name',data.name);
+        const routes = {admin:'admin-dashboard.html',doctor:'doctor-dashboard.html',patient:'patient-dashboard.html'};
+        window.location.href = routes[data.role] || 'index.html';
+      }
+    }else{
+      alertBox.textContent = data.detail||'Login failed. Check credentials.';
+      alertBox.style.display='block';
+    }
+  }catch(err){
+    alertBox.textContent='Cannot connect to server. Is the backend running?';
+    alertBox.style.display='block';
+  }finally{
+    btn.innerHTML='<i class="fas fa-sign-in-alt me-2"></i>Sign In';
+    btn.disabled=false;
+  }
+});
+
+document.getElementById('resetForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const newPassword = document.getElementById('newPassword').value;
+  const btn = document.getElementById('resetBtn');
+  const alertBox = document.getElementById('alertBox');
+  alertBox.style.display='none';
+  btn.innerHTML='<i class="fas fa-spinner fa-spin me-2"></i>Saving...';
+  btn.disabled=true;
+  
+  const tempToken = localStorage.getItem('tempToken');
+  try{
+    const res = await fetch(`${API}/api/auth/reset-password`,{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization': `Bearer ${tempToken}`
+      },
+      body:JSON.stringify({new_password: newPassword})
+    });
+    const data = await res.json();
+    if(res.ok){
+      localStorage.removeItem('tempToken');
+      localStorage.setItem('token',data.token);
+      localStorage.setItem('role',data.role);
+      localStorage.setItem('userId',data.userId);
+      localStorage.setItem('name',data.name);
+      const routes = {admin:'admin-dashboard.html',doctor:'doctor-dashboard.html',patient:'patient-dashboard.html'};
+      window.location.href = routes[data.role] || 'index.html';
+    }else{
+      alertBox.textContent = data.detail||'Failed to update password.';
+      alertBox.style.display='block';
+    }
+  }catch(err){
+    alertBox.textContent='Cannot connect to server.';
+    alertBox.style.display='block';
+  }finally{
+    btn.innerHTML='<i class="fas fa-save me-2"></i>Set Password & Login';
+    btn.disabled=false;
+  }
+});
+</script>
+</body>
+</html>

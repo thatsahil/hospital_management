@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+motor
+pymongo
+python-multipart
+passlib[bcrypt]
+pyjwt
+python-dotenv

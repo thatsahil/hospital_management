@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doctor Dashboard – MediSphere AI</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root {
+  --primary: #00c8aa; --primary-dark: #065f46; --secondary: #1a6fff;
+  --bg: #f0fdf4; --card-bg: rgba(255, 255, 255, 0.9);
+  --text: #1e2d4e; --muted: #64748b; --sidebar-width: 260px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+.sidebar { width: var(--sidebar-width); background: #fff; box-shadow: 2px 0 20px rgba(0,0,0,0.05); display: flex; flex-direction: column; z-index: 10; }
+.sidebar-header { padding: 24px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #f1f5f9; }
+.sidebar-header i { font-size: 1.5rem; color: var(--primary); }
+.sidebar-header h4 { margin: 0; font-weight: 800; font-size: 1.2rem; background: linear-gradient(135deg, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.sidebar-nav { padding: 20px 12px; flex: 1; overflow-y: auto; }
+.nav-item { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 12px; color: var(--muted); cursor: pointer; transition: 0.3s; font-weight: 500; margin-bottom: 8px; }
+.nav-item:hover, .nav-item.active { background: rgba(0, 200, 170, 0.1); color: var(--primary); }
+.nav-item.active { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; box-shadow: 0 4px 15px rgba(0, 200, 170, 0.3); }
+.nav-item i { font-size: 1.1rem; width: 24px; text-align: center; }
+.sidebar-footer { padding: 20px; border-top: 1px solid #f1f5f9; }
+.main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.topbar { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(12px); padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.05); }
+.topbar h2 { margin: 0; font-size: 1.4rem; font-weight: 700; }
+.user-profile { display: flex; align-items: center; gap: 12px; }
+.user-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--secondary)); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; }
+.content-area { padding: 32px; overflow-y: auto; flex: 1; }
+.glass-card { background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.4); border-radius: 20px; box-shadow: 0 8px 30px rgba(0,0,0,0.04); padding: 24px; margin-bottom: 24px; }
+.appt-card { border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; transition: 0.3s; background: #fff; margin-bottom: 16px;}
+.appt-card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,0.05); border-color: var(--primary); }
+.appt-time { font-size: 1.2rem; font-weight: 800; color: var(--primary); }
+.btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border: none; border-radius: 10px; padding: 10px 20px; font-weight: 600; color: #fff;}
+.btn-primary:hover { box-shadow: 0 4px 15px rgba(0,200,170,0.3); color: #fff;}
+.section-pane { display: none; }
+.section-pane.active { display: block; animation: fadeIn 0.4s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-header">
+    <i class="fas fa-stethoscope"></i>
+    <h4>MediSphere</h4>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-item active" onclick="switchTab('appointments')"><i class="fas fa-calendar-alt"></i> My Appointments</div>
+    <div class="nav-item" onclick="switchTab('prescriptions')"><i class="fas fa-file-prescription"></i> Prescriptions</div>
+    <div class="nav-item" onclick="switchTab('ai-assistant')"><i class="fas fa-brain"></i> AI Assistant <span class="badge bg-warning text-dark ms-auto" style="font-size:0.6rem">Beta</span></div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="nav-item text-danger" onclick="logout()" style="margin:0;"><i class="fas fa-sign-out-alt"></i> Logout</div>
+  </div>
+</div>
+
+<div class="main-content">
+  <div class="topbar">
+    <h2 id="pageTitle">My Appointments</h2>
+    <div class="user-profile">
+      <div class="text-end">
+        <div style="font-weight:700; font-size:0.95rem;">Doctor Portal</div>
+        <div style="font-size:0.8rem; color:var(--muted);" id="docName">Loading...</div>
+      </div>
+      <div class="user-avatar" id="avatarInitials">D</div>
+    </div>
+  </div>
+
+  <div class="content-area">
+    
+    <!-- APPOINTMENTS -->
+    <div id="appointments" class="section-pane active">
+      <div class="glass-card mb-4">
+        <h4 class="fw-bold mb-1">Welcome back, Dr. <span id="welcomeName"></span></h4>
+        <p class="text-muted">Here is your schedule.</p>
+      </div>
+      <div id="apptsList">
+        <!-- Rendered via JS -->
+      </div>
+    </div>
+
+    <!-- PRESCRIPTIONS -->
+    <div id="prescriptions" class="section-pane">
+      <div class="glass-card">
+        <h5 class="fw-bold mb-4">My Prescriptions</h5>
+        <div class="table-responsive">
+          <table class="table" id="rxTable">
+            <thead><tr><th>Patient</th><th>Date</th><th>Diagnosis</th><th>Action</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI ASSISTANT (Placeholder) -->
+    <div id="ai-assistant" class="section-pane">
+      <div class="glass-card text-center py-5">
+        <i class="fas fa-brain" style="font-size: 4rem; color: var(--primary); margin-bottom: 20px;"></i>
+        <h3 class="fw-bold">AI Medical Insights (Coming Soon)</h3>
+        <p class="text-muted max-w-md mx-auto">This module will integrate with Gemini API to analyze symptoms, summarize patient histories, and draft medical notes automatically.</p>
+        <button class="btn btn-outline-secondary mt-3" disabled>Integration Pending</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Prescribe Modal -->
+<div class="modal fade" id="prescribeModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content border-0 rounded-4 shadow-lg">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">Write Prescription</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formPrescribe">
+          <input type="hidden" id="rxPatId">
+          <input type="hidden" id="rxApptId">
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label>Patient Name</label>
+              <input type="text" id="rxPatName" class="form-control bg-light" readonly>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label>Diagnosis</label>
+              <input type="text" id="rxDiag" class="form-control" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label>Symptoms</label>
+            <input type="text" id="rxSymptoms" class="form-control" required>
+          </div>
+          
+          <h6 class="fw-bold mt-4 border-bottom pb-2">Medicines</h6>
+          <div id="medList">
+            <div class="row g-2 mb-2 med-row">
+              <div class="col-4"><input type="text" class="form-control m-name" placeholder="Medicine Name" required></div>
+              <div class="col-3"><input type="text" class="form-control m-dose" placeholder="Dosage (e.g. 500mg)" required></div>
+              <div class="col-3"><input type="text" class="form-control m-freq" placeholder="Freq (e.g. 1-0-1)" required></div>
+              <div class="col-2"><input type="text" class="form-control m-dur" placeholder="Days" required></div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-primary mb-4" onclick="addMedRow()">+ Add Medicine</button>
+
+          <div class="mb-3">
+            <label>Additional Notes</label>
+            <textarea id="rxNotes" class="form-control" rows="2"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Save Prescription & Complete Appt</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const API = 'http://127.0.0.1:8000';
+let token = localStorage.getItem('token');
+if(!token || localStorage.getItem('role')!=='doctor') { window.location.href='login.html'; }
+const docName = localStorage.getItem('name') || 'Doctor';
+document.getElementById('docName').textContent = docName;
+document.getElementById('welcomeName').textContent = docName;
+
+function logout() { localStorage.clear(); window.location.href='login.html'; }
+
+const titles = { appointments: "My Appointments", prescriptions: "Prescriptions", "ai-assistant": "AI Assistant" };
+function switchTab(tabId) {
+  document.querySelectorAll('.section-pane').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  event.currentTarget.classList.add('active');
+  document.getElementById('pageTitle').textContent = titles[tabId];
+  if(tabId==='appointments') loadAppts();
+  if(tabId==='prescriptions') loadRx();
+}
+
+async function apiCall(endpoint, method='GET', body=null) {
+  const options = { method, headers: {'Authorization': `Bearer ${token}`} };
+  if(body) { options.headers['Content-Type']='application/json'; options.body = JSON.stringify(body); }
+  const res = await fetch(API+endpoint, options);
+  if(res.status===401||res.status===403) { logout(); return null; }
+  return await res.json();
+}
+
+async function loadAppts() {
+  const appts = await apiCall('/api/appointments/my');
+  const container = document.getElementById('apptsList');
+  container.innerHTML = '';
+  if(!appts || appts.length === 0) {
+    container.innerHTML = '<div class="text-center p-5 text-muted">No appointments scheduled.</div>';
+    return;
+  }
+  
+  appts.sort((a,b) => new Date(a.date+'T'+a.time) - new Date(b.date+'T'+b.time));
+
+  appts.forEach(a => {
+    let btn = a.status==='completed' ? 
+      `<span class="badge bg-success p-2"><i class="fas fa-check me-1"></i>Completed</span>` :
+      `<button class="btn btn-primary btn-sm" onclick="openRx('${a.patient_id}','${a.patient_name}','${a.id}','${a.symptoms}')"><i class="fas fa-stethoscope me-1"></i>Consult</button>`;
+      
+    container.innerHTML += `
+      <div class="appt-card d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-4">
+          <div class="text-center">
+            <div style="font-size: 0.85rem; color: var(--muted); font-weight: 600;">${a.date}</div>
+            <div class="appt-time">${a.time}</div>
+          </div>
+          <div>
+            <h5 class="mb-1 fw-bold">${a.patient_name}</h5>
+            <div class="text-muted small"><i class="fas fa-notes-medical me-1"></i>${a.symptoms}</div>
+          </div>
+        </div>
+        <div>${btn}</div>
+      </div>
+    `;
+  });
+}
+
+function openRx(pId, pName, aId, symp) {
+  document.getElementById('rxPatId').value = pId;
+  document.getElementById('rxPatName').value = pName;
+  document.getElementById('rxApptId').value = aId;
+  document.getElementById('rxSymptoms').value = symp;
+  document.getElementById('medList').innerHTML = `
+    <div class="row g-2 mb-2 med-row">
+      <div class="col-4"><input type="text" class="form-control m-name" placeholder="Medicine Name" required></div>
+      <div class="col-3"><input type="text" class="form-control m-dose" placeholder="Dosage" required></div>
+      <div class="col-3"><input type="text" class="form-control m-freq" placeholder="Freq" required></div>
+      <div class="col-2"><input type="text" class="form-control m-dur" placeholder="Days" required></div>
+    </div>`;
+  new bootstrap.Modal(document.getElementById('prescribeModal')).show();
+}
+
+function addMedRow() {
+  const div = document.createElement('div');
+  div.className = 'row g-2 mb-2 med-row';
+  div.innerHTML = `
+    <div class="col-4"><input type="text" class="form-control m-name" placeholder="Medicine Name" required></div>
+    <div class="col-3"><input type="text" class="form-control m-dose" placeholder="Dosage" required></div>
+    <div class="col-3"><input type="text" class="form-control m-freq" placeholder="Freq" required></div>
+    <div class="col-2"><input type="text" class="form-control m-dur" placeholder="Days" required></div>
+  `;
+  document.getElementById('medList').appendChild(div);
+}
+
+document.getElementById('formPrescribe').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const meds = [];
+  document.querySelectorAll('.med-row').forEach(row => {
+    meds.push({
+      name: row.querySelector('.m-name').value,
+      dosage: row.querySelector('.m-dose').value,
+      frequency: row.querySelector('.m-freq').value,
+      duration: row.querySelector('.m-dur').value
+    });
+  });
+  
+  await apiCall('/api/prescriptions', 'POST', {
+    patient_id: document.getElementById('rxPatId').value,
+    appointment_id: document.getElementById('rxApptId').value,
+    symptoms: document.getElementById('rxSymptoms').value,
+    diagnosis: document.getElementById('rxDiag').value,
+    medicines: meds,
+    notes: document.getElementById('rxNotes').value
+  });
+  
+  // Mark appt complete
+  await apiCall(`/api/appointments/${document.getElementById('rxApptId').value}`, 'PUT', {status: 'completed'});
+  
+  bootstrap.Modal.getInstance(document.getElementById('prescribeModal')).hide();
+  e.target.reset();
+  loadAppts();
+});
+
+async function loadRx() {
+  const rx = await apiCall('/api/prescriptions');
+  let tbody = document.querySelector('#rxTable tbody');
+  tbody.innerHTML = '';
+  (rx||[]).forEach(r => {
+    tbody.innerHTML += `<tr>
+      <td class="fw-bold">${r.patient_name}</td>
+      <td>${new Date(r.created_at).toLocaleDateString()}</td>
+      <td>${r.diagnosis}</td>
+      <td><span class="badge bg-light text-dark border">${r.prescription_id}</span></td>
+    </tr>`;
+  });
+}
+
+loadAppts();
+</script>
+</body>
+</html>

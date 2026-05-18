@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard – MediSphere AI</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root {
+  --primary: #1a6fff; --primary-dark: #1251d3; --secondary: #00c8aa;
+  --accent: #7c3aed; --bg: #f4f7fe; --card-bg: rgba(255, 255, 255, 0.9);
+  --text: #1e2d4e; --muted: #64748b; --sidebar-width: 260px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+.sidebar { width: var(--sidebar-width); background: #fff; box-shadow: 2px 0 20px rgba(0,0,0,0.05); display: flex; flex-direction: column; z-index: 10; }
+.sidebar-header { padding: 24px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #f1f5f9; }
+.sidebar-header i { font-size: 1.5rem; color: var(--primary); }
+.sidebar-header h4 { margin: 0; font-weight: 800; font-size: 1.2rem; background: linear-gradient(135deg, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.sidebar-nav { padding: 20px 12px; flex: 1; overflow-y: auto; }
+.nav-item { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 12px; color: var(--muted); cursor: pointer; transition: 0.3s; font-weight: 500; margin-bottom: 8px; }
+.nav-item:hover, .nav-item.active { background: rgba(26, 111, 255, 0.1); color: var(--primary); }
+.nav-item.active { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; box-shadow: 0 4px 15px rgba(26, 111, 255, 0.3); }
+.nav-item i { font-size: 1.1rem; width: 24px; text-align: center; }
+.sidebar-footer { padding: 20px; border-top: 1px solid #f1f5f9; }
+.main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.main-content::before { content:''; position: absolute; top: -100px; right: -100px; width: 400px; height: 400px; background: var(--primary); border-radius: 50%; filter: blur(100px); opacity: 0.1; z-index: -1; }
+.main-content::after { content:''; position: absolute; bottom: -100px; left: -100px; width: 300px; height: 300px; background: var(--secondary); border-radius: 50%; filter: blur(100px); opacity: 0.1; z-index: -1; }
+.topbar { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(12px); padding: 16px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.05); }
+.topbar h2 { margin: 0; font-size: 1.4rem; font-weight: 700; }
+.user-profile { display: flex; align-items: center; gap: 12px; }
+.user-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--secondary)); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; }
+.content-area { padding: 32px; overflow-y: auto; flex: 1; }
+.glass-card { background: var(--card-bg); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.4); border-radius: 20px; box-shadow: 0 8px 30px rgba(0,0,0,0.04); padding: 24px; margin-bottom: 24px; }
+.stat-card { display: flex; align-items: center; gap: 20px; }
+.stat-icon { width: 64px; height: 64px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; flex-shrink: 0; }
+.stat-info h5 { margin: 0; font-size: 0.95rem; color: var(--muted); font-weight: 500; }
+.stat-info h3 { margin: 4px 0 0; font-size: 1.8rem; font-weight: 800; color: var(--text); }
+.table-responsive { border-radius: 16px; overflow: hidden; border: 1px solid rgba(0,0,0,0.05); }
+.table { margin-bottom: 0; background: #fff; }
+.table thead th { background: #f8fafc; font-weight: 600; color: var(--muted); border-bottom: none; padding: 16px; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px; }
+.table tbody td { padding: 16px; vertical-align: middle; border-bottom: 1px solid #f1f5f9; font-size: 0.95rem; }
+.badge-status { padding: 6px 12px; border-radius: 50px; font-size: 0.8rem; font-weight: 600; }
+.badge-pending { background: #fff7ed; color: #ea580c; }
+.badge-approved { background: #f0fdf4; color: #166534; }
+.badge-rejected { background: #fef2f2; color: #991b1b; }
+.section-pane { display: none; }
+.section-pane.active { display: block; animation: fadeIn 0.4s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border: none; border-radius: 10px; padding: 10px 20px; font-weight: 600; }
+.btn-primary:hover { box-shadow: 0 4px 15px rgba(26,111,255,0.3); transform: translateY(-1px); }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-header">
+    <i class="fas fa-hospital-user"></i>
+    <h4>MediSphere</h4>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-item active" onclick="switchTab('dashboard')"><i class="fas fa-chart-pie"></i> Dashboard</div>
+    <div class="nav-item" onclick="switchTab('doctors')"><i class="fas fa-user-md"></i> Doctors</div>
+    <div class="nav-item" onclick="switchTab('patients')"><i class="fas fa-users"></i> Patients</div>
+    <div class="nav-item" onclick="switchTab('pharmacy')"><i class="fas fa-pills"></i> Pharmacy</div>
+    <div class="nav-item" onclick="switchTab('appointments')"><i class="fas fa-calendar-check"></i> Requests</div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="nav-item text-danger" onclick="logout()" style="margin:0;"><i class="fas fa-sign-out-alt"></i> Logout</div>
+  </div>
+</div>
+
+<div class="main-content">
+  <div class="topbar">
+    <h2 id="pageTitle">Overview</h2>
+    <div class="user-profile">
+      <div class="text-end">
+        <div style="font-weight:700; font-size:0.95rem;">Admin Panel</div>
+        <div style="font-size:0.8rem; color:var(--muted);" id="adminName">Loading...</div>
+      </div>
+      <div class="user-avatar" id="avatarInitials">A</div>
+    </div>
+  </div>
+
+  <div class="content-area">
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="section-pane active">
+      <div class="row g-4 mb-4">
+        <div class="col-md-3">
+          <div class="glass-card stat-card">
+            <div class="stat-icon" style="background:rgba(26,111,255,0.1); color:var(--primary);"><i class="fas fa-users"></i></div>
+            <div class="stat-info"><h5>Total Patients</h5><h3 id="statPatients">-</h3></div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="glass-card stat-card">
+            <div class="stat-icon" style="background:rgba(0,200,170,0.1); color:var(--secondary);"><i class="fas fa-user-md"></i></div>
+            <div class="stat-info"><h5>Total Doctors</h5><h3 id="statDoctors">-</h3></div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="glass-card stat-card">
+            <div class="stat-icon" style="background:rgba(124,58,237,0.1); color:var(--accent);"><i class="fas fa-calendar-day"></i></div>
+            <div class="stat-info"><h5>Appts Today</h5><h3 id="statAppts">-</h3></div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="glass-card stat-card">
+            <div class="stat-icon" style="background:rgba(234,88,12,0.1); color:#ea580c;"><i class="fas fa-clock"></i></div>
+            <div class="stat-info"><h5>Pending Reqs</h5><h3 id="statPending">-</h3></div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-12">
+          <div class="glass-card">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+              <h5 class="mb-0 fw-bold">Recent Pending Requests</h5>
+              <button class="btn btn-sm btn-outline-primary" onclick="switchTab('appointments')">View All</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table" id="dashboardReqTable">
+                <thead><tr><th>Patient</th><th>Department</th><th>Date</th><th>Status</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOCTORS -->
+    <div id="doctors" class="section-pane">
+      <div class="glass-card">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h5 class="mb-0 fw-bold">Manage Doctors</h5>
+          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addDoctorModal"><i class="fas fa-plus me-2"></i>Add Doctor</button>
+        </div>
+        <div class="table-responsive">
+          <table class="table" id="doctorsTable">
+            <thead><tr><th>Name</th><th>Specialization</th><th>Contact</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PATIENTS -->
+    <div id="patients" class="section-pane">
+      <div class="glass-card">
+        <h5 class="mb-4 fw-bold">Patient Directory</h5>
+        <div class="table-responsive">
+          <table class="table" id="patientsTable">
+            <thead><tr><th>Name</th><th>Blood Group</th><th>Contact</th><th>Joined</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHARMACY -->
+    <div id="pharmacy" class="section-pane">
+      <div class="glass-card">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h5 class="mb-0 fw-bold">Pharmacy Inventory</h5>
+          <div class="d-flex gap-2">
+            <input type="text" id="pharmacySearch" class="form-control" placeholder="Search medicines..." oninput="loadPharmacy()">
+            <button class="btn btn-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#addMedicineModal"><i class="fas fa-plus me-2"></i>Add Medicine</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table" id="pharmacyTable">
+            <thead><tr><th>Medicine Name</th><th>Category</th><th>Stock</th><th>Price</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- APPOINTMENT REQUESTS -->
+    <div id="appointments" class="section-pane">
+      <div class="glass-card">
+        <h5 class="mb-4 fw-bold">Appointment Requests</h5>
+        <div class="table-responsive">
+          <table class="table" id="requestsTable">
+            <thead><tr><th>Patient</th><th>Symptoms</th><th>Pref. Date</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modals -->
+<!-- Add Doctor Modal -->
+<div class="modal fade" id="addDoctorModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 rounded-4 shadow-lg">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">Add New Doctor</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formAddDoctor">
+          <div class="mb-2"><label>Full Name</label><input type="text" id="docName" class="form-control" required></div>
+          <div class="mb-2"><label>Email</label><input type="email" id="docEmail" class="form-control" required></div>
+          <div class="mb-2"><label>Specialization</label><input type="text" id="docSpec" class="form-control" required></div>
+          <div class="mb-2"><label>Department</label><input type="text" id="docDept" class="form-control" required></div>
+          <div class="mb-2"><label>Contact</label><input type="text" id="docContact" class="form-control" required></div>
+          <div class="row">
+            <div class="col-6 mb-2"><label>Qualification</label><input type="text" id="docQual" class="form-control" required></div>
+            <div class="col-6 mb-2"><label>Experience (Yrs)</label><input type="number" id="docExp" class="form-control" required></div>
+          </div>
+          <div class="mb-3"><label>Timings</label><input type="text" id="docTime" class="form-control" required></div>
+          <button type="submit" class="btn btn-primary w-100">Save Doctor</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Doctor Created Modal -->
+<div class="modal fade" id="doctorCreatedModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 rounded-4 shadow-lg">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold text-success"><i class="fas fa-check-circle me-2"></i>Doctor Created Successfully</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center py-4">
+        <p class="text-muted mb-4">Please share these login credentials with the doctor.</p>
+        <div class="bg-light p-3 rounded text-start mx-auto" style="max-width: 80%;">
+          <div class="mb-2"><small class="text-muted d-block">Email</small><strong id="newDocEmail"></strong></div>
+          <div><small class="text-muted d-block">Temporary Password</small><strong id="newDocPassword" class="text-primary"></strong></div>
+        </div>
+        <p class="small text-muted mt-3 mb-0"><i class="fas fa-info-circle me-1"></i>They will be forced to change this password on their first login.</p>
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-primary w-100" data-bs-dismiss="modal">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="addMedicineModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 rounded-4 shadow-lg">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">Add Medicine</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formAddMedicine">
+          <div class="mb-2"><label>Name</label><input type="text" id="medName" class="form-control" required></div>
+          <div class="mb-2"><label>Category</label><input type="text" id="medCat" class="form-control" required></div>
+          <div class="row">
+            <div class="col-4 mb-2"><label>Quantity</label><input type="number" id="medQty" class="form-control" required></div>
+            <div class="col-4 mb-2"><label>Min Threshold</label><input type="number" id="medMin" class="form-control" value="10" required></div>
+            <div class="col-4 mb-2"><label>Price</label><input type="number" step="0.01" id="medPrice" class="form-control" required></div>
+          </div>
+          <div class="mb-2"><label>Supplier</label><input type="text" id="medSupplier" class="form-control" required></div>
+          <div class="mb-3"><label>Expiry Date</label><input type="date" id="medExp" class="form-control" required></div>
+          <button type="submit" class="btn btn-primary w-100">Save Medicine</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Medicine Modal -->
+<div class="modal fade" id="editMedicineModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 rounded-4 shadow-lg">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">Edit Medicine</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formEditMedicine">
+          <input type="hidden" id="editMedId">
+          <div class="mb-2"><label>Name</label><input type="text" id="editMedName" class="form-control" required></div>
+          <div class="mb-2"><label>Category</label><input type="text" id="editMedCat" class="form-control" required></div>
+          <div class="row">
+            <div class="col-4 mb-2"><label>Quantity</label><input type="number" id="editMedQty" class="form-control" required></div>
+            <div class="col-4 mb-2"><label>Min Threshold</label><input type="number" id="editMedMin" class="form-control" required></div>
+            <div class="col-4 mb-2"><label>Price</label><input type="number" step="0.01" id="editMedPrice" class="form-control" required></div>
+          </div>
+          <div class="mb-2"><label>Supplier</label><input type="text" id="editMedSupplier" class="form-control" required></div>
+          <div class="mb-3"><label>Expiry Date</label><input type="date" id="editMedExp" class="form-control" required></div>
+          <button type="submit" class="btn btn-primary w-100">Update Medicine</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Approve Appt Modal -->
+<div class="modal fade" id="approveModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content border-0 rounded-4 shadow-lg">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">Assign Doctor</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="formApprove">
+          <input type="hidden" id="approveReqId">
+          <div class="mb-3">
+            <label>Select Doctor</label>
+            <select id="approveDocId" class="form-select" required></select>
+          </div>
+          <div class="mb-3">
+            <label>Confirmed Date</label>
+            <input type="date" id="approveDate" class="form-control" required>
+          </div>
+          <div class="mb-4">
+            <label>Time</label>
+            <input type="time" id="approveTime" class="form-control" required>
+          </div>
+          <button type="submit" class="btn btn-success w-100">Approve & Schedule</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const API = 'http://127.0.0.1:8000';
+let token = localStorage.getItem('token');
+if(!token || localStorage.getItem('role')!=='admin') {
+  window.location.href='login.html';
+}
+document.getElementById('adminName').textContent = localStorage.getItem('name') || 'Admin';
+
+function logout() { localStorage.clear(); window.location.href='login.html'; }
+
+const titles = {
+  dashboard: 'Overview', doctors: 'Doctor Management', patients: 'Patient Directory', 
+  pharmacy: 'Pharmacy Inventory', appointments: 'Appointment Requests'
+};
+
+function switchTab(tabId) {
+  document.querySelectorAll('.section-pane').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  if (typeof event !== 'undefined' && event.currentTarget) {
+    event.currentTarget.classList.add('active');
+  }
+  document.getElementById('pageTitle').textContent = titles[tabId];
+  if(tabId==='dashboard') loadStats();
+  if(tabId==='doctors') loadDoctors();
+  if(tabId==='patients') loadPatients();
+  if(tabId==='pharmacy') loadPharmacy();
+  if(tabId==='appointments') loadRequests();
+}
+
+async function apiCall(endpoint, method='GET', body=null) {
+  const options = { method, headers: {'Authorization': `Bearer ${token}`} };
+  if(body) { options.headers['Content-Type']='application/json'; options.body = JSON.stringify(body); }
+  const res = await fetch(API+endpoint, options);
+  if(res.status===401||res.status===403) { logout(); return null; }
+  if(!res.ok) {
+    try {
+      const err = await res.json();
+      alert(err.detail || 'An error occurred. Please try again.');
+    } catch(e) {
+      alert('An error occurred. Please try again.');
+    }
+    return null;
+  }
+  return await res.json();
+}
+
+async function loadStats() {
+  const stats = await apiCall('/api/admin/stats');
+  if(!stats) return;
+  document.getElementById('statPatients').textContent = stats.total_patients;
+  document.getElementById('statDoctors').textContent = stats.total_doctors;
+  document.getElementById('statAppts').textContent = stats.appointments_today;
+  document.getElementById('statPending').textContent = stats.pending_requests;
+  loadDashboardReqs();
+}
+
+async function loadDashboardReqs() {
+  const reqs = await apiCall('/api/appointment-requests?status=pending');
+  let tbody = document.querySelector('#dashboardReqTable tbody');
+  tbody.innerHTML = '';
+  (reqs||[]).slice(0,5).forEach(r => {
+    tbody.innerHTML += `<tr>
+      <td><div class="fw-bold">${r.patient_name}</div><small class="text-muted">${r.symptoms.substring(0,20)}...</small></td>
+      <td>${r.department}</td>
+      <td>${r.preferred_date}</td>
+      <td><span class="badge-status badge-pending">Pending</span></td>
+    </tr>`;
+  });
+}
+
+async function loadDoctors() {
+  const docs = await apiCall('/api/doctors');
+  let tbody = document.querySelector('#doctorsTable tbody');
+  tbody.innerHTML = '';
+  (docs||[]).forEach(d => {
+    // Note: status toggling requires an extra call if we want to show it, but we can just provide the action buttons
+    tbody.innerHTML += `<tr>
+      <td><div class="fw-bold">${d.name}</div><small class="text-muted">${d.email}</small></td>
+      <td>${d.specialization}<br><small class="text-muted">${d.department}</small></td>
+      <td>${d.contact}</td>
+      <td>
+        <button class="btn btn-sm btn-outline-secondary me-1" onclick="resetDocPassword('${d.id}')" title="Reset Password"><i class="fas fa-key"></i></button>
+        <button class="btn btn-sm btn-outline-warning me-1" onclick="toggleDocStatus('${d.id}')" title="Toggle Access"><i class="fas fa-ban"></i></button>
+        <button class="btn btn-sm btn-danger" onclick="deleteDoctor('${d.id}')" title="Delete"><i class="fas fa-trash"></i></button>
+      </td>
+    </tr>`;
+  });
+}
+
+async function loadPatients() {
+  const pts = await apiCall('/api/patients');
+  let tbody = document.querySelector('#patientsTable tbody');
+  tbody.innerHTML = '';
+  (pts||[]).forEach(p => {
+    tbody.innerHTML += `<tr>
+      <td><div class="fw-bold">${p.name}</div><small class="text-muted">${p.email||'-'}</small></td>
+      <td>${p.blood_group||'-'}</td>
+      <td>${p.contact||'-'}</td>
+      <td>${p.created_at ? new Date(p.created_at).toLocaleDateString() : '-'}</td>
+    </tr>`;
+  });
+}
+
+let currentMedicines = [];
+async function loadPharmacy() {
+  const searchVal = document.getElementById('pharmacySearch') ? document.getElementById('pharmacySearch').value : '';
+  const meds = await apiCall(`/api/medicines?search=${encodeURIComponent(searchVal)}`);
+  currentMedicines = meds || [];
+  let tbody = document.querySelector('#pharmacyTable tbody');
+  tbody.innerHTML = '';
+  currentMedicines.forEach(m => {
+    let stockClass = m.quantity <= (m.min_threshold||10) ? 'text-danger fw-bold' : '';
+    tbody.innerHTML += `<tr>
+      <td><div class="fw-bold">${m.name}</div><small class="text-muted">Exp: ${m.expiry_date}</small></td>
+      <td>${m.category}</td>
+      <td class="${stockClass}">${m.quantity}</td>
+      <td>$${m.price}</td>
+      <td>
+        <button class="btn btn-sm btn-outline-secondary me-1" onclick="openEditMed('${m.id}')" title="Edit"><i class="fas fa-edit"></i></button>
+        <button class="btn btn-sm btn-danger" onclick="deleteMed('${m.id}')" title="Delete"><i class="fas fa-trash"></i></button>
+      </td>
+    </tr>`;
+  });
+}
+
+function openEditMed(id) {
+  const med = currentMedicines.find(m => m.id === id);
+  if (!med) return;
+  document.getElementById('editMedId').value = med.id;
+  document.getElementById('editMedName').value = med.name;
+  document.getElementById('editMedCat').value = med.category;
+  document.getElementById('editMedQty').value = med.quantity;
+  document.getElementById('editMedPrice').value = med.price;
+  document.getElementById('editMedSupplier').value = med.supplier;
+  document.getElementById('editMedExp').value = med.expiry_date;
+  document.getElementById('editMedMin').value = med.min_threshold || 10;
+  new bootstrap.Modal(document.getElementById('editMedicineModal')).show();
+}
+
+let currentDoctors = [];
+async function loadRequests() {
+  const reqs = await apiCall('/api/appointment-requests');
+  currentDoctors = await apiCall('/api/doctors');
+  let tbody = document.querySelector('#requestsTable tbody');
+  tbody.innerHTML = '';
+  (reqs||[]).forEach(r => {
+    let actions = '';
+    if (r.status === 'pending') {
+      actions = `
+        <button class="btn btn-sm btn-success me-1" onclick="openApprove('${r.id}', '${r.preferred_date}', '${r.department}')">Approve</button>
+        <button class="btn btn-sm btn-danger" onclick="rejectReq('${r.id}')">Reject</button>
+      `;
+    } else if (r.status === 'approved') {
+      actions = `
+        <button class="btn btn-sm btn-outline-danger" onclick="rejectReq('${r.id}')">Cancel</button>
+      `;
+    }
+    
+    let badge = '';
+    if (r.status === 'pending') badge = '<span class="badge-status badge-pending">Pending</span>';
+    else if (r.status === 'approved') badge = '<span class="badge-status badge-approved">Approved</span>';
+    else badge = '<span class="badge-status badge-rejected">Rejected</span>';
+
+    tbody.innerHTML += `<tr>
+      <td><div class="fw-bold">${r.patient_name}</div><small class="text-muted">Dept: ${r.department}</small></td>
+      <td>${r.symptoms}</td>
+      <td>${r.preferred_date}</td>
+      <td>${badge}</td>
+      <td>${actions}</td>
+    </tr>`;
+  });
+}
+
+function openApprove(reqId, prefDate, dept) {
+  document.getElementById('approveReqId').value = reqId;
+  document.getElementById('approveDate').value = prefDate;
+  let sel = document.getElementById('approveDocId');
+  sel.innerHTML = '<option value="">Select Doctor</option>';
+  currentDoctors.forEach(d => {
+    sel.innerHTML += `<option value="${d.id}">${d.name} (${d.specialization})</option>`;
+  });
+  new bootstrap.Modal(document.getElementById('approveModal')).show();
+}
+
+document.getElementById('formApprove').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const rid = document.getElementById('approveReqId').value;
+  const res = await apiCall(`/api/appointment-requests/${rid}/approve`, 'PUT', {
+    doctor_id: document.getElementById('approveDocId').value,
+    date: document.getElementById('approveDate').value,
+    time: document.getElementById('approveTime').value
+  });
+  if(!res) return;
+  bootstrap.Modal.getInstance(document.getElementById('approveModal')).hide();
+  loadRequests(); loadStats();
+});
+
+async function rejectReq(rid) {
+  if(confirm('Reject this request?')) {
+    await apiCall(`/api/appointment-requests/${rid}/reject`, 'PUT');
+    loadRequests();
+  }
+}
+
+document.getElementById('formAddDoctor').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const res = await apiCall('/api/doctors', 'POST', {
+    name: document.getElementById('docName').value, email: document.getElementById('docEmail').value,
+    specialization: document.getElementById('docSpec').value, department: document.getElementById('docDept').value,
+    contact: document.getElementById('docContact').value, qualification: document.getElementById('docQual').value,
+    experience: parseInt(document.getElementById('docExp').value), available_timings: document.getElementById('docTime').value
+  });
+  if(!res) return;
+  bootstrap.Modal.getInstance(document.getElementById('addDoctorModal')).hide();
+  e.target.reset(); 
+  
+  if(res && res.temp_password) {
+    document.getElementById('newDocEmail').textContent = res.email;
+    document.getElementById('newDocPassword').textContent = res.temp_password;
+    new bootstrap.Modal(document.getElementById('doctorCreatedModal')).show();
+  }
+  loadDoctors();
+});
+
+document.getElementById('formAddMedicine').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const res = await apiCall('/api/medicines', 'POST', {
+    name: document.getElementById('medName').value, category: document.getElementById('medCat').value,
+    quantity: parseInt(document.getElementById('medQty').value), price: parseFloat(document.getElementById('medPrice').value),
+    supplier: document.getElementById('medSupplier').value, expiry_date: document.getElementById('medExp').value,
+    min_threshold: parseInt(document.getElementById('medMin').value)
+  });
+  if(!res) return;
+  bootstrap.Modal.getInstance(document.getElementById('addMedicineModal')).hide();
+  e.target.reset(); loadPharmacy();
+});
+
+document.getElementById('formEditMedicine').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const id = document.getElementById('editMedId').value;
+  const res = await apiCall(`/api/medicines/${id}`, 'PUT', {
+    name: document.getElementById('editMedName').value, category: document.getElementById('editMedCat').value,
+    quantity: parseInt(document.getElementById('editMedQty').value), price: parseFloat(document.getElementById('editMedPrice').value),
+    supplier: document.getElementById('editMedSupplier').value, expiry_date: document.getElementById('editMedExp').value,
+    min_threshold: parseInt(document.getElementById('editMedMin').value)
+  });
+  if(!res) return;
+  bootstrap.Modal.getInstance(document.getElementById('editMedicineModal')).hide();
+  e.target.reset(); loadPharmacy();
+});
+
+async function resetDocPassword(id) {
+  if(confirm("Are you sure you want to reset this doctor's password?")) {
+    const res = await apiCall(`/api/doctors/${id}/reset-password`, 'PUT');
+    if (res && res.temp_password) {
+      alert(`Password reset successfully!\nNew Temporary Password: ${res.temp_password}\nPlease communicate this to the doctor.`);
+    }
+  }
+}
+
+async function toggleDocStatus(id) {
+  if(confirm('Toggle access for this doctor account?')) {
+    const res = await apiCall(`/api/doctors/${id}/toggle-status`, 'PUT');
+    if (res) {
+      alert(res.is_active ? 'Doctor account ENABLED.' : 'Doctor account DISABLED.');
+      loadDoctors();
+    }
+  }
+}
+
+async function deleteDoctor(id) { if(confirm('Delete doctor?')) { await apiCall(`/api/doctors/${id}`, 'DELETE'); loadDoctors(); } }
+async function deleteMed(id) { if(confirm('Delete medicine?')) { await apiCall(`/api/medicines/${id}`, 'DELETE'); loadPharmacy(); } }
+
+// Init
+loadStats();
+</script>
+</body>
+</html>

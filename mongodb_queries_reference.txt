@@ -1,0 +1,206 @@
+=============================================================
+MEDISPHERE AI - MONGODB QUERIES & VIVA REFERENCE HANDBOOK
+=============================================================
+
+1. DATABASE CREATION
+-------------------------------------------------------------
+- Database Name: medisphere_db
+- Command to switch/create database:
+  `use medisphere_db`
+
+Collections created implicitly upon first insert or explicitly via:
+- `db.createCollection("users")`
+- `db.createCollection("doctors")`
+- `db.createCollection("patients")`
+- `db.createCollection("appointments")`
+- `db.createCollection("appointment_requests")`
+- `db.createCollection("prescriptions")`
+- `db.createCollection("medicines")`
+- `db.createCollection("reports")`
+
+2. INSERT OPERATIONS (CREATE)
+-------------------------------------------------------------
+// Insert a single user (Admin)
+db.users.insertOne({
+    "email": "admin@medisphere.com",
+    "password_hash": "$2b$12$...", // bcrypt hash of admin123
+    "role": "admin",
+    "created_at": new Date()
+})
+
+// Insert multiple medicines (Inventory)
+db.medicines.insertMany([
+    {
+        "medicine_id": "MED001",
+        "name": "Paracetamol 500mg",
+        "category": "Analgesic",
+        "quantity": 500,
+        "expiry_date": new Date("2028-12-31"),
+        "supplier": "PharmaCorp",
+        "price": 5.99,
+        "min_stock": 50
+    },
+    {
+        "medicine_id": "MED002",
+        "name": "Amoxicillin 250mg",
+        "category": "Antibiotic",
+        "quantity": 200,
+        "expiry_date": new Date("2027-06-30"),
+        "supplier": "HealthPlus",
+        "price": 12.50,
+        "min_stock": 30
+    }
+])
+
+3. READ OPERATIONS (RETRIEVE)
+-------------------------------------------------------------
+// Find all doctors
+db.doctors.find({})
+
+// Find a specific patient by ID (findOne)
+db.patients.findOne({ "patient_id": "PAT1024" })
+
+// Projection: Find appointments but only show date, time, and status (exclude _id)
+db.appointments.find(
+    { "doctor_id": "DOC001" },
+    { "date": 1, "time": 1, "status": 1, "_id": 0 }
+)
+
+// Sorting and Limit: Get the 5 most recently added patients
+db.patients.find({}).sort({ "created_at": -1 }).limit(5)
+
+// Skip: Pagination (Skip first 10, get next 10)
+db.medicines.find({}).skip(10).limit(10)
+
+
+4. UPDATE OPERATIONS
+-------------------------------------------------------------
+// Update a single doctor's experience
+db.doctors.updateOne(
+    { "doctor_id": "DOC001" },
+    { "$set": { "experience_years": 10 } }
+)
+
+// Update many: Mark all pending appointment requests before a certain date as rejected
+db.appointment_requests.updateMany(
+    { "status": "pending", "request_date": { "$lt": new Date("2026-01-01") } },
+    { "$set": { "status": "rejected" } }
+)
+
+// Update many: Cancel all appointments related to a rejected request
+db.appointments.updateMany(
+    { "request_id": "REQ998" },
+    { "$set": { "status": "cancelled" } }
+)
+
+// Decrement medicine stock after a prescription is fulfilled
+db.medicines.updateOne(
+    { "medicine_id": "MED001" },
+    { "$inc": { "quantity": -2 } } // Reduces quantity by 2
+)
+
+// Push a new medical condition to a patient's medical history array
+db.patients.updateOne(
+    { "patient_id": "PAT1024" },
+    { "$push": { "medical_history": "Hypertension" } }
+)
+
+
+5. DELETE OPERATIONS
+-------------------------------------------------------------
+// Delete a single appointment request after it is converted to an appointment
+db.appointment_requests.deleteOne({ "request_id": "REQ998" })
+
+// Delete all expired medicines
+db.medicines.deleteMany({ "expiry_date": { "$lt": new Date() } })
+
+
+6. SEARCH QUERIES
+-------------------------------------------------------------
+// Search patient by name (Case-insensitive Regex)
+db.patients.find({ "name": { "$regex": "john", "$options": "i" } })
+
+// Lookup doctors by specialization
+db.doctors.find({ "specialization": "Cardiologist" })
+
+// Find low stock medicines (quantity less than min_stock)
+db.medicines.find({ "$expr": { "$lt": ["$quantity", "$min_stock"] } })
+
+
+7. AGGREGATION PIPELINE QUERIES (ADVANCED)
+-------------------------------------------------------------
+// Query A: Total appointments per doctor
+db.appointments.aggregate([
+    { "$group": { "_id": "$doctor_id", "total_appointments": { "$sum": 1 } } },
+    { "$lookup": {
+        "from": "doctors",
+        "localField": "_id",
+        "foreignField": "doctor_id",
+        "as": "doctor_info"
+    }},
+    { "$unwind": "$doctor_info" },
+    { "$project": { "Doctor Name": "$doctor_info.full_name", "Total Appointments": "$total_appointments" } },
+    { "$sort": { "Total Appointments": -1 } }
+])
+
+// Query B: Number of patients grouped by blood group
+db.patients.aggregate([
+    { "$group": { "_id": "$blood_group", "count": { "$sum": 1 } } },
+    { "$sort": { "count": -1 } }
+])
+
+// Query C: Low inventory medicines alert (Analytics)
+db.medicines.aggregate([
+    { "$match": { "$expr": { "$lt": ["$quantity", "$min_stock"] } } },
+    { "$project": { "name": 1, "category": 1, "quantity": 1, "min_stock": 1, "deficit": { "$subtract": ["$min_stock", "$quantity"] } } },
+    { "$sort": { "deficit": -1 } }
+])
+
+// Query D: Monthly appointment statistics
+db.appointments.aggregate([
+    { "$group": {
+        "_id": { "month": { "$month": "$date" }, "year": { "$year": "$date" } },
+        "count": { "$sum": 1 }
+    }},
+    { "$sort": { "_id.year": -1, "_id.month": -1 } }
+])
+
+
+8. INDEXING COMMANDS
+-------------------------------------------------------------
+// Indexes speed up read operations significantly.
+// Create an index on patient_id (unique)
+db.patients.createIndex({ "patient_id": 1 }, { unique: true })
+
+// Create an index on doctor specialization for fast filtering
+db.doctors.createIndex({ "specialization": 1 })
+
+// Create a compound index for appointments on doctor_id and date
+db.appointments.createIndex({ "doctor_id": 1, "date": 1 })
+
+
+9. RELATIONSHIPS EXPLANATION (NoSQL DESIGN)
+-------------------------------------------------------------
+In MongoDB (NoSQL), we handle relationships through Referencing (Manual References) or Embedding.
+- Patient → Appointment: Handled via Referencing. The `appointments` collection stores the `patient_id`. We use `$lookup` in aggregation to join them.
+- Doctor → Appointment: Referencing. The `appointments` collection stores the `doctor_id`.
+- Patient → Medical History: Handled via Embedding. Medical history is a simple array of strings/objects inside the `patients` document, avoiding complex joins for frequently accessed data.
+- Prescription → Medicines: Referencing. The prescription document contains an array of embedded objects that reference medicine IDs and specific dosages.
+
+
+10. VIVA QUESTIONS AND ANSWERS
+-------------------------------------------------------------
+Q1: Why use MongoDB instead of SQL for a Hospital Management System?
+A1: MongoDB offers schema flexibility. Patient medical histories, reports, and lab results vary wildly in structure. Document databases allow us to store polymorphic data (e.g., storing varied medical notes or embedded arrays of allergies) without needing rigid ALTER TABLE operations or sparse columns. It also scales horizontally well for large volumes of patient data.
+
+Q2: Why use indexing? What indexes did you use?
+A2: Indexes prevent collection scans (reading every document) by storing a specialized data structure that can be searched optimally (B-Trees). We used unique indexes on `patient_id` and `doctor_id` to guarantee uniqueness, and secondary indexes on `specialization` and `date` because doctors are frequently filtered by specialization and appointments by date.
+
+Q3: What is the difference between find() and aggregate()?
+A3: `find()` is used for standard CRUD retrieval and simple filtering/projection. `aggregate()` is a data processing pipeline framework that allows multi-stage transformations (like grouping, joining collections with `$lookup`, mathematical operations, and reshaping documents) which `find()` cannot do.
+
+Q4: How did you handle relationships in NoSQL?
+A4: We used a hybrid approach. For strictly bound, immutable, or closely related data (like a patient's list of allergies), we used Embedding (arrays inside the document). For unbounded or shared entities (like Appointments referencing Doctors and Patients), we used Referencing (storing ObjectIds or custom IDs) and joined them using `$lookup` during aggregation.
+
+Q5: What is the aggregation pipeline?
+A5: It is a framework for data aggregation modeled on the concept of data processing pipelines. Documents enter a multi-stage pipeline that transforms the documents into aggregated results. For example, `$match` filters data, `$group` computes aggregates (like sum or average), and `$project` shapes the output.
